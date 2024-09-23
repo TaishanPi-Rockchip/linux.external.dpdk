@@ -25,7 +25,7 @@ stmmac_recv_pkts(void *rxq, struct rte_mbuf **rx_pkts,
 	struct rte_mempool *pool = rx_q->pool;
 	struct rte_mbuf *mbuf, *new_mbuf = NULL;
 	unsigned int entry;
-	unsigned int pkt_len;
+	unsigned short pkt_len;
 	int pkt_received = 0;
 	void *data, *new_data;
 	struct rte_eth_stats *stats;
@@ -89,7 +89,7 @@ stmmac_recv_pkts(void *rxq, struct rte_mbuf **rx_pkts,
 		mbuf = rx_q->rx_mbuf[entry];
 
 		data = rte_pktmbuf_mtod(mbuf, uint8_t *);
-		for (i = 0; i <= STMMAC_ALIGN_LENGTH; i += 64) {
+		for (i = 0; i <= (pkt_len + 64); i += 64) {
 			dcivac((uint8_t *)data + i);
 		}
 		dsb(sy);
