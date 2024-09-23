@@ -133,35 +133,32 @@ stmmac_xmit_pkts(void *tx_queue, struct rte_mbuf **tx_pkts, uint16_t nb_pkts)
 {
 	struct stmmac_tx_queue *tx_q  =
 			(struct stmmac_tx_queue *)tx_queue;
-	unsigned int entry = tx_q->cur_tx, desc_size = sizeof(struct dma_desc);
+	unsigned int entry = tx_q->cur_tx, desc_size = sizeof(struct dma_desc), base;
 	struct rte_eth_stats *stats;
 	struct rte_mbuf *mbuf;
 	unsigned short buflen;
 	unsigned int pkt_transmitted = 0;
 	struct dma_desc *desc;
-	int status, tx_st = 1, i;
 	uint32_t tx_tail_addr;
+	int status, i;
 	void *txdata;
+
+	base = (entry + nb_pkts) & (tx_q->dma_tx_size - 1);
+	desc = tx_q->dma_tx + base;
+	stats = &tx_q->private->stats;
+	status = stmmac_tx_status(tx_q->private, stats, desc);
+	/* Check if the descriptor is owned by the DMA */
+	if (unlikely(status & tx_dma_own)) {
+		return pkt_transmitted;
+	}
+	rte_rmb();
 
 	tx_tail_addr = tx_q->dma_tx_phy + (entry * desc_size);
 
-	stats = &tx_q->private->stats;
-	while (tx_st) {
-		if (pkt_transmitted >= nb_pkts) {
-			tx_st = 0;
-			break;
-		}
-
+	while (pkt_transmitted < nb_pkts) {
 		entry = tx_q->cur_tx;
 		desc = tx_q->dma_tx + entry;
 
-		status = stmmac_tx_status(tx_q->private, stats, desc);
-		/* Check if the descriptor is owned by the DMA */
-		if (unlikely(status & tx_dma_own)) {
-			break;
-		}
-
-		rte_rmb();
 		if (tx_q->tx_mbuf[entry]) {
 			rte_pktmbuf_free(tx_q->tx_mbuf[entry]);
 			tx_q->tx_mbuf[entry] = NULL;
