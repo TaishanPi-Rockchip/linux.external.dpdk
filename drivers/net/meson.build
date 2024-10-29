@@ -18,6 +18,7 @@ drivers = [
         'dpaa2',
         'e1000',
         'r8168',
+        'r8125',
         'ena',
         'enetc',
         'enetfec',

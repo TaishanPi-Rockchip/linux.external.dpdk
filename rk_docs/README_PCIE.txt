@@ -39,6 +39,8 @@ insmod igb_uio.ko
 echo performance | tee $(find /sys/ -name *governor) /dev/null || true
 #开启hugepages
 echo 1024 > /sys/kernel/mm/hugepages/hugepages-2048kB/nr_hugepages
+mkdir -p /mnt/huge
+mount -t hugetlbfs -o pagesize=2M none /mnt/huge
 
 #绑定网卡 （0000:01:00.X要改成实际的）
 dpdk/usertools/dpdk-devbind.py -b igb_uio 0000:01:00.0
